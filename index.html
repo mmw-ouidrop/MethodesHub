@@ -37,6 +37,18 @@
       -webkit-font-smoothing: antialiased;
     }
 
+    /* Icônes SVG monochromes */
+    .svg-icon {
+      display: inline-block;
+      vertical-align: middle;
+      flex-shrink: 0;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
     /* Écran de connexion (verrouillage 6 mois) */
     .auth-screen {
       position: fixed;
@@ -70,7 +82,6 @@
       border-radius: 16px;
       background: var(--accent);
       color: #ffffff;
-      font-size: 24px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -185,7 +196,9 @@
       top: 50%;
       transform: translateY(-50%);
       color: var(--muted);
-      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       pointer-events: none;
     }
 
@@ -236,6 +249,11 @@
       border-color: #1d4ed8;
     }
 
+    .btn-icon-only {
+      width: 36px;
+      padding: 0;
+    }
+
     .view-switch .btn {
       height: 28px;
       padding: 0 10px;
@@ -260,7 +278,7 @@
       padding: 24px 16px 64px;
     }
 
-    /* Vue Icônes façon écran d'accueil de téléphone */
+    /* Vue Icônes façon écran d'accueil avec ouverture directe + bouton info au survol */
     .icons-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
@@ -276,9 +294,16 @@
       }
     }
 
-    .app-tile {
+    .app-tile-wrap {
+      position: relative;
       width: 100%;
       max-width: 96px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app-tile {
+      width: 100%;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -289,16 +314,68 @@
       cursor: pointer;
       color: var(--text);
       text-align: center;
+      text-decoration: none;
       border-radius: 16px;
       transition: transform 0.14s ease;
     }
 
-    .app-tile:hover {
+    .app-tile-wrap:hover .app-tile {
       transform: translateY(-2px);
     }
 
     .app-tile:active {
       transform: scale(0.96);
+    }
+
+    /* Bouton info monochrome au survol de la tuile */
+    .tile-info-btn {
+      position: absolute;
+      top: -3px;
+      right: 6px;
+      z-index: 3;
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 3px 8px rgba(17, 24, 39, 0.14);
+      opacity: 0;
+      transform: scale(0.82);
+      pointer-events: none;
+      transition: opacity 0.15s ease, transform 0.15s ease, background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .app-tile-wrap:hover .tile-info-btn,
+    .app-tile-wrap:focus-within .tile-info-btn {
+      opacity: 1;
+      transform: scale(1);
+      pointer-events: auto;
+    }
+
+    .tile-info-btn:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    @media (hover: none) {
+      .tile-info-btn {
+        opacity: 0.92;
+        transform: scale(1);
+        pointer-events: auto;
+      }
+    }
+
+    @media (min-width: 640px) {
+      .tile-info-btn {
+        right: 8px;
+      }
     }
 
     /* Tuile neutre optimisée pour favicons PNG / SVG */
@@ -311,7 +388,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 28px;
+      font-size: 24px;
       color: var(--text);
       box-shadow: var(--shadow-tile);
       overflow: hidden;
@@ -323,7 +400,7 @@
       .tile-icon {
         width: 68px;
         height: 68px;
-        font-size: 30px;
+        font-size: 26px;
         padding: 13px;
       }
     }
@@ -337,11 +414,11 @@
       display: block;
     }
 
-    .icon-fallback-letter {
-      font-weight: 700;
-      font-size: 22px;
-      color: var(--accent);
-      user-select: none;
+    .icon-fallback {
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .tile-label {
@@ -398,16 +475,12 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 19px;
+      font-size: 18px;
       color: var(--text);
       flex-shrink: 0;
       overflow: hidden;
       padding: 8px;
       margin-top: 1px;
-    }
-
-    .list-icon .icon-fallback-letter {
-      font-size: 17px;
     }
 
     .list-main {
@@ -485,18 +558,14 @@
 
     .list-chevron {
       color: var(--muted);
-      font-size: 17px;
-      line-height: 1;
+      display: inline-flex;
+      align-items: center;
     }
 
     @media (max-width: 520px) {
       .list-row {
         padding: 12px;
         gap: 11px;
-      }
-
-      .comment-badge-text {
-        display: none;
       }
     }
 
@@ -558,7 +627,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 21px;
+      font-size: 20px;
       padding: 8px;
       flex-shrink: 0;
       overflow: hidden;
@@ -603,12 +672,12 @@
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text);
-      font-size: 16px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+      padding: 0;
     }
 
     .icon-btn:hover {
@@ -899,7 +968,14 @@
   <!-- Écran de verrouillage (valable 6 mois) -->
   <div id="authScreen" class="auth-screen hidden">
     <div class="auth-card">
-      <div class="auth-logo">🛠️</div>
+      <div class="auth-logo" aria-hidden="true">
+        <svg class="svg-icon" width="24" height="24" viewBox="0 0 24 24">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+          <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+          <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+          <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+        </svg>
+      </div>
       <h1>MéthodesHub</h1>
       <p>Saisissez le mot de passe d'accès aux outils Méthodes.<br />Il vous sera redemandé tous les 6 mois.</p>
       <form id="authForm" class="form-stack">
@@ -919,16 +995,45 @@
       </div>
 
       <div class="search-box">
-        <span class="search-icon">🔍</span>
+        <span class="search-icon" aria-hidden="true">
+          <svg class="svg-icon" width="15" height="15" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+          </svg>
+        </span>
         <input id="searchInput" type="search" placeholder="Rechercher un outil..." autocomplete="off" />
       </div>
 
       <div class="view-switch" role="group" aria-label="Choix de la vue">
-        <button id="btnViewIcons" class="btn" type="button" title="Vue icônes">Icônes</button>
-        <button id="btnViewList" class="btn" type="button" title="Vue liste">Liste</button>
+        <button id="btnViewIcons" class="btn" type="button" title="Vue icônes">
+          <svg class="svg-icon" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.2"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1.2"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1.2"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1.2"></rect>
+          </svg>
+          <span>Icônes</span>
+        </button>
+        <button id="btnViewList" class="btn" type="button" title="Vue liste">
+          <svg class="svg-icon" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+            <line x1="8" y1="6" x2="21" y2="6"></line>
+            <line x1="8" y1="12" x2="21" y2="12"></line>
+            <line x1="8" y1="18" x2="21" y2="18"></line>
+            <line x1="3" y1="6" x2="3.01" y2="6"></line>
+            <line x1="3" y1="12" x2="3.01" y2="12"></line>
+            <line x1="3" y1="18" x2="3.01" y2="18"></line>
+          </svg>
+          <span>Liste</span>
+        </button>
       </div>
 
-      <button id="btnRefresh" class="btn" type="button" title="Vérifier les mises à jour">↻</button>
+      <button id="btnRefresh" class="btn btn-icon-only" type="button" title="Vérifier les mises à jour"
+        aria-label="Vérifier les mises à jour">
+        <svg class="svg-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+          <polyline points="21 3 21 9 15 9"></polyline>
+        </svg>
+      </button>
     </div>
   </header>
 
@@ -946,14 +1051,23 @@
         <h2 id="drawerTitle" class="drawer-title"></h2>
         <div id="drawerCategories" class="category-tags"></div>
       </div>
-      <button id="btnCloseDrawer" class="icon-btn" type="button" aria-label="Fermer">✕</button>
+      <button id="btnCloseDrawer" class="icon-btn" type="button" aria-label="Fermer">
+        <svg class="svg-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
     </div>
 
     <div class="drawer-body">
       <div>
         <a id="drawerLink" class="btn btn-primary" href="#" target="_blank" rel="noopener noreferrer"
           style="width:100%;">
-          Ouvrir l'outil ↗
+          <span>Ouvrir l'outil</span>
+          <svg class="svg-icon" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
+            <line x1="7" y1="17" x2="17" y2="7"></line>
+            <polyline points="8 7 17 7 17 16"></polyline>
+          </svg>
         </a>
       </div>
 
@@ -1008,6 +1122,14 @@
       localCache: "methodeshub_data_cache_v2"
     };
 
+    // Bibliothèque d'icônes SVG monochromes inline
+    const SVG_ICONS = {
+      appFallback: `<svg class="svg-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="7" y1="6.5" x2="7.01" y2="6.5"></line><line x1="10" y1="6.5" x2="10.01" y2="6.5"></line></svg>`,
+      info: `<svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="16" x2="12" y2="11"></line><line x1="12" y1="7.5" x2="12.01" y2="7.5"></line></svg>`,
+      comment: `<svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>`,
+      chevronRight: `<svg class="svg-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>`
+    };
+
     const state = {
       tools: [],
       comments: [],
@@ -1028,6 +1150,10 @@
 
     function countToolComments(toolId) {
       return state.comments.reduce((acc, c) => (c.toolId === toolId ? acc + 1 : acc), 0);
+    }
+
+    function hasValidToolUrl(tool) {
+      return Boolean(tool && tool.url && tool.url !== "#" && /^https?:\/\//i.test(tool.url));
     }
 
     // Empreinte déterministe pour détecter toute modification Notion
@@ -1186,6 +1312,11 @@
       return tpl.innerHTML;
     }
 
+    // Détecte si la valeur d'icône contient un émoji (par ex. le fallback serveur Apps Script) afin de lui préférer l'icône monochrome
+    function isEmojiOnly(str) {
+      return /^[\p{Extended_Pictographic}\uFE0F\u200D\s]+$/u.test(str);
+    }
+
     // Résout une URL d'icône (.svg / .png / data:image, ou extraction auto du favicon si URL de site)
     function resolveIconSource(iconVal, toolUrl) {
       const raw = String(iconVal || "").trim();
@@ -1209,41 +1340,42 @@
         }
       }
 
-      if (raw) {
-        return { type: "text", value: raw };
-      }
-
-      if (toolUrl && /^https?:\/\//i.test(toolUrl)) {
-        try {
-          const u = new URL(toolUrl);
-          return {
-            type: "image",
-            src: `https://www.google.com/s2/favicons?sz=128&domain_url=${encodeURIComponent(u.origin)}`
-          };
-        } catch {
-          // Ignore
+      // Si aucun lien d'icône n'est fourni (ou si c'est un émoji par défaut), tenter d'abord le favicon de l'URL de l'outil
+      if (!raw || isEmojiOnly(raw)) {
+        if (toolUrl && /^https?:\/\//i.test(toolUrl)) {
+          try {
+            const u = new URL(toolUrl);
+            return {
+              type: "image",
+              src: `https://www.google.com/s2/favicons?sz=128&domain_url=${encodeURIComponent(u.origin)}`
+            };
+          } catch {
+            // Ignore
+          }
         }
+        return { type: "fallback" };
       }
 
-      return { type: "fallback" };
+      return { type: "text", value: raw };
     }
 
-    function getInitialLetter(name) {
-      const trimmed = String(name || "").trim();
-      return trimmed ? trimmed.charAt(0).toUpperCase() : "•";
+    function handleIconImgError(imgEl) {
+      const span = document.createElement("span");
+      span.className = "icon-fallback";
+      span.innerHTML = SVG_ICONS.appFallback;
+      imgEl.replaceWith(span);
     }
 
     function renderIconInnerHtml(tool) {
       const resolved = resolveIconSource(tool.icon, tool.url);
-      const fallbackLetter = escapeHtml(getInitialLetter(tool.name));
 
       if (resolved.type === "image") {
-        return `<img src="${escapeHtml(resolved.src)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=&quot;icon-fallback-letter&quot;>${fallbackLetter}</span>'" />`;
+        return `<img src="${escapeHtml(resolved.src)}" alt="" loading="lazy" onerror="handleIconImgError(this)" />`;
       }
       if (resolved.type === "text") {
         return escapeHtml(resolved.value);
       }
-      return `<span class="icon-fallback-letter">${fallbackLetter}</span>`;
+      return `<span class="icon-fallback">${SVG_ICONS.appFallback}</span>`;
     }
 
     function renderIconBadge(tool, className = "tile-icon") {
@@ -1377,7 +1509,7 @@
           const countLabel = commentCount > 1 ? "commentaires" : "commentaire";
 
           return `
-                <button class="list-row" type="button" data-tool-id="${escapeHtml(tool.id)}">
+                <button class="list-row" type="button" data-open-detail="${escapeHtml(tool.id)}">
                   ${renderIconBadge(tool, "list-icon")}
                   <div class="list-main">
                     <div class="list-header-line">
@@ -1388,10 +1520,10 @@
                   </div>
                   <div class="list-right">
                     <span class="comment-badge ${commentCount > 0 ? "has-comments" : ""}" title="${commentCount} ${countLabel}">
-                      <span>💬</span>
+                      ${SVG_ICONS.comment}
                       <span>${commentCount}</span>
                     </span>
-                    <span class="list-chevron">›</span>
+                    <span class="list-chevron">${SVG_ICONS.chevronRight}</span>
                   </div>
                 </button>
               `;
@@ -1401,18 +1533,39 @@
       } else {
         container.innerHTML = `
           <div class="icons-grid">
-            ${list.map((tool) => `
-              <button class="app-tile" type="button" data-tool-id="${escapeHtml(tool.id)}" title="${escapeHtml(tool.name)}">
+            ${list.map((tool) => {
+          const directUrl = hasValidToolUrl(tool);
+          const tileInner = `
                 ${renderIconBadge(tool, "tile-icon")}
                 <span class="tile-label">${escapeHtml(tool.name)}</span>
-              </button>
-            `).join("")}
+              `;
+
+          const tileActionHtml = directUrl
+            ? `<a class="app-tile" href="${escapeHtml(tool.url)}" target="_blank" rel="noopener noreferrer" title="Ouvrir ${escapeHtml(tool.name)}">${tileInner}</a>`
+            : `<button class="app-tile" type="button" data-open-detail="${escapeHtml(tool.id)}" title="${escapeHtml(tool.name)} (aucun lien configuré)">${tileInner}</button>`;
+
+          return `
+                <div class="app-tile-wrap">
+                  ${tileActionHtml}
+                  <button
+                    class="tile-info-btn"
+                    type="button"
+                    data-open-detail="${escapeHtml(tool.id)}"
+                    title="Détails et commentaires · ${escapeHtml(tool.name)}"
+                    aria-label="Informations sur ${escapeHtml(tool.name)}"
+                  >${SVG_ICONS.info}</button>
+                </div>
+              `;
+        }).join("")}
           </div>
         `;
       }
 
-      container.querySelectorAll("[data-tool-id]").forEach((el) => {
-        el.addEventListener("click", () => openDetail(el.getAttribute("data-tool-id")));
+      container.querySelectorAll("[data-open-detail]").forEach((el) => {
+        el.addEventListener("click", (e) => {
+          e.stopPropagation();
+          openDetail(el.getAttribute("data-open-detail"));
+        });
       });
     }
 
@@ -1439,7 +1592,7 @@
       }
 
       const linkEl = document.getElementById("drawerLink");
-      if (tool.url && tool.url !== "#") {
+      if (hasValidToolUrl(tool)) {
         linkEl.href = tool.url;
         linkEl.style.pointerEvents = "auto";
         linkEl.style.opacity = "1";
@@ -1531,7 +1684,6 @@
 
         document.getElementById("fbMessage").value = "";
         renderCommentsForTool(state.selectedToolId);
-        // Rafraîchit aussi le compteur de commentaires en arrière-plan si la vue Liste est active
         if (state.viewMode === "list") {
           renderCatalog();
         }

@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MéthodesHub</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-subtle: #f1f3f6;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --danger: #dc2626;
+      --radius-tile: 20px;
+      --radius-card: 14px;
+      --shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.05);
+      --shadow-md: 0 12px 32px rgba(17, 24, 39, 0.1);
+      --shadow-drawer: -12px 0 36px rgba(17, 24, 39, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Écran de connexion (verrouillage 6 mois) */
+    .auth-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .auth-screen.hidden {
+      display: none;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 360px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px 24px;
+      box-shadow: var(--shadow-md);
+      text-align: center;
+    }
+
+    .auth-logo {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.25);
+    }
+
+    .auth-card h1 {
+      margin: 0 0 6px;
+      font-size: 19px;
+      font-weight: 700;
+    }
+
+    .auth-card p {
+      margin: 0 0 20px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .auth-error {
+      color: var(--danger);
+      font-size: 12px;
+      margin-top: 10px;
+      min-height: 16px;
+    }
+
+    /* Barre supérieure minimaliste */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+
+    .topbar-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+      margin-right: 4px;
+      white-space: nowrap;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .search-box {
+      flex: 1 1 180px;
+      min-width: 140px;
+      position: relative;
+    }
+
+    .search-box input {
+      width: 100%;
+      height: 36px;
+      padding: 0 12px 0 34px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .search-box input:focus {
+      background: var(--surface);
+      border-color: var(--accent);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      font-size: 13px;
+      pointer-events: none;
+    }
+
+    .view-switch {
+      display: inline-flex;
+      background: var(--surface-subtle);
+      padding: 3px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .btn {
+      height: 36px;
+      padding: 0 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+
+    .btn:hover {
+      background: var(--surface-subtle);
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: #1d4ed8;
+      border-color: #1d4ed8;
+    }
+
+    .view-switch .btn {
+      height: 28px;
+      padding: 0 10px;
+      border: none;
+      background: transparent;
+      border-radius: 7px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .view-switch .btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow-sm);
+      font-weight: 600;
+    }
+
+    /* Conteneur principal */
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 24px 16px 64px;
+    }
+
+    /* Vue Icônes façon écran d'accueil de téléphone */
+    .icons-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+      gap: 22px 14px;
+      align-items: start;
+      justify-items: center;
+    }
+
+    @media (min-width: 640px) {
+      .icons-grid {
+        grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+        gap: 26px 20px;
+      }
+    }
+
+    .app-tile {
+      width: 100%;
+      max-width: 96px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      padding: 4px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      color: var(--text);
+      text-align: center;
+      border-radius: 16px;
+      transition: transform 0.14s ease;
+    }
+
+    .app-tile:hover {
+      transform: translateY(-2px);
+    }
+
+    .app-tile:active {
+      transform: scale(0.96);
+    }
+
+    .tile-icon {
+      width: 62px;
+      height: 62px;
+      border-radius: var(--radius-tile);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      color: #ffffff;
+      box-shadow: 0 6px 16px rgba(17, 24, 39, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    @media (min-width: 640px) {
+      .tile-icon {
+        width: 68px;
+        height: 68px;
+        font-size: 31px;
+      }
+    }
+
+    .tile-icon img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .tile-label {
+      font-size: 12px;
+      line-height: 1.25;
+      font-weight: 500;
+      color: var(--text);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
+    }
+
+    /* Vue Liste simplifiée */
+    .list-view {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .list-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+      text-align: left;
+      color: var(--text);
+      transition: background 0.12s;
+    }
+
+    .list-row:last-child {
+      border-bottom: none;
+    }
+
+    .list-row:hover {
+      background: var(--surface-subtle);
+    }
+
+    .list-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 19px;
+      color: #ffffff;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .list-icon img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .list-main {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .list-title {
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .list-sub {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+
+    .list-chevron {
+      color: var(--muted);
+      font-size: 16px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 56px 16px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    /* Panneau détaillé (Drawer) */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(17, 24, 39, 0.36);
+      backdrop-filter: blur(2px);
+      display: none;
+    }
+
+    .backdrop.open {
+      display: block;
+    }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 50;
+      width: 100%;
+      max-width: 480px;
+      background: var(--surface);
+      box-shadow: var(--shadow-drawer);
+      transform: translateX(100%);
+      transition: transform 0.22s ease;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-header {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .drawer-title-wrap {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .drawer-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .drawer-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 16px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .icon-btn:hover {
+      background: var(--surface-subtle);
+    }
+
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .desc-text {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--text);
+      white-space: pre-line;
+    }
+
+    .updates-box {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 13px;
+      line-height: 1.5;
+      white-space: pre-line;
+    }
+
+    .feedback-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .feedback-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      background: var(--surface);
+    }
+
+    .feedback-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
+
+    .feedback-author {
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .feedback-tag {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .feedback-msg {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--text);
+      white-space: pre-line;
+    }
+
+    .feedback-date {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 5px;
+    }
+
+    .form-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 440px) {
+      .field-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    input[type="text"],
+    input[type="password"],
+    select,
+    textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text);
+      background: var(--surface);
+      outline: none;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--accent);
+    }
+
+    textarea {
+      min-height: 76px;
+      resize: vertical;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #111827;
+      color: #ffffff;
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s, transform 0.18s;
+      z-index: 120;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Écran de verrouillage (valable 6 mois) -->
+  <div id="authScreen" class="auth-screen">
+    <div class="auth-card">
+      <div class="auth-logo">🛠️</div>
+      <h1>MéthodesHub</h1>
+      <p>Saisissez le mot de passe d'accès aux outils Méthodes.<br />Il vous sera redemandé tous les 6 mois.</p>
+      <form id="authForm" class="form-stack">
+        <input id="authPassword" type="password" placeholder="Mot de passe" autocomplete="current-password" required />
+        <button id="authSubmit" class="btn btn-primary" type="submit" style="width:100%;">Déverrouiller</button>
+      </form>
+      <div id="authError" class="auth-error"></div>
+    </div>
+  </div>
+
+  <!-- Interface principale -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>MéthodesHub</span>
+      </div>
+
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input id="searchInput" type="search" placeholder="Rechercher un outil..." autocomplete="off" />
+      </div>
+
+      <div class="view-switch" role="group" aria-label="Choix de la vue">
+        <button id="btnViewIcons" class="btn" type="button" title="Vue icônes">Icônes</button>
+        <button id="btnViewList" class="btn" type="button" title="Vue liste">Liste</button>
+      </div>
+
+      <button id="btnRefresh" class="btn" type="button" title="Actualiser">↻</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="catalogContainer"></div>
+  </main>
+
+  <div id="backdrop" class="backdrop"></div>
+
+  <!-- Panneau latéral de détail -->
+  <aside id="detailDrawer" class="drawer" aria-hidden="true">
+    <div class="drawer-header">
+      <div id="drawerIcon" class="tile-icon" style="width:46px;height:46px;border-radius:13px;font-size:22px;"></div>
+      <div class="drawer-title-wrap">
+        <h2 id="drawerTitle" class="drawer-title"></h2>
+        <div id="drawerMeta" class="drawer-meta"></div>
+      </div>
+      <button id="btnCloseDrawer" class="icon-btn" type="button" aria-label="Fermer">✕</button>
+    </div>
+
+    <div class="drawer-body">
+      <div>
+        <a id="drawerLink" class="btn btn-primary" href="#" target="_blank" rel="noopener noreferrer"
+          style="width:100%;">
+          Ouvrir l'outil ↗
+        </a>
+      </div>
+
+      <div>
+        <div class="section-label">Description</div>
+        <p id="drawerDesc" class="desc-text"></p>
+      </div>
+
+      <div>
+        <div class="section-label">Dernières améliorations</div>
+        <div id="drawerUpdates" class="updates-box"></div>
+      </div>
+
+      <div>
+        <div class="section-label">Commentaires & suggestions</div>
+        <div id="feedbackList" class="feedback-list"></div>
+
+        <form id="feedbackForm" class="form-stack">
+          <div class="field-row">
+            <input id="fbAuthor" type="text" placeholder="Signature (ex: JDL ou Jean Dupont) *" required />
+            <select id="fbType">
+              <option value="Suggestion">Suggestion</option>
+              <option value="Commentaire">Commentaire</option>
+              <option value="Bug">Bug / Anomalie</option>
+            </select>
+          </div>
+          <textarea id="fbMessage" placeholder="Votre commentaire ou suggestion d'amélioration..." required></textarea>
+          <button id="fbSubmit" class="btn btn-primary" type="submit">Publier le commentaire</button>
+        </form>
+      </div>
+    </div>
+  </aside>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // =========================================================================
+    // URL DE VOTRE WEB APP GOOGLE APPS SCRIPT (à renseigner une seule fois)
+    // =========================================================================
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxtzjUZOduK-srwud4W_jfWYMy40I7OFBCZy3AqVOLUurtPKh2_nQuK4ol3pATPqXac/exec";
+
+    // Durée de validité du mot de passe dans le navigateur : 6 mois (~180 jours)
+    const SIX_MONTHS_MS = 180 * 24 * 60 * 60 * 1000;
+
+    const STORAGE_KEYS = {
+      viewMode: "methodeshub_view_mode_v1",
+      authSession: "methodeshub_auth_v1",
+      authorName: "methodeshub_author_v1"
+    };
+
+    const state = {
+      tools: [],
+      comments: [],
+      viewMode: localStorage.getItem(STORAGE_KEYS.viewMode) === "list" ? "list" : "icons",
+      search: "",
+      selectedToolId: null,
+      password: "",
+      loading: false
+    };
+
+    function getSavedPassword() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEYS.authSession) || "null");
+        if (!raw || !raw.password || !raw.expiresAt) return null;
+        if (Date.now() > Number(raw.expiresAt)) {
+          localStorage.removeItem(STORAGE_KEYS.authSession);
+          return null;
+        }
+        return String(raw.password);
+      } catch {
+        return null;
+      }
+    }
+
+    function savePasswordForSixMonths(pwd) {
+      localStorage.setItem(STORAGE_KEYS.authSession, JSON.stringify({
+        password: pwd,
+        expiresAt: Date.now() + SIX_MONTHS_MS
+      }));
+    }
+
+    function clearSavedPassword() {
+      localStorage.removeItem(STORAGE_KEYS.authSession);
+      state.password = "";
+    }
+
+    function showAuthScreen(errorMsg = "") {
+      document.getElementById("authError").textContent = errorMsg;
+      document.getElementById("authScreen").classList.remove("hidden");
+      setTimeout(() => document.getElementById("authPassword").focus(), 50);
+    }
+
+    function hideAuthScreen() {
+      document.getElementById("authError").textContent = "";
+      document.getElementById("authScreen").classList.add("hidden");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2500);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderIconBadge(iconVal, colorVal, className = "tile-icon") {
+      const bg = escapeHtml(colorVal || "#2563eb");
+      const val = String(iconVal || "🛠️").trim();
+      const isUrl = /^https?:\/\//i.test(val);
+      const inner = isUrl
+        ? `<img src="${escapeHtml(val)}" alt="" loading="lazy" />`
+        : escapeHtml(val);
+      return `<div class="${className}" style="background:${bg};">${inner}</div>`;
+    }
+
+    function setViewMode(mode) {
+      state.viewMode = mode === "list" ? "list" : "icons";
+      localStorage.setItem(STORAGE_KEYS.viewMode, state.viewMode);
+      document.getElementById("btnViewIcons").classList.toggle("active", state.viewMode === "icons");
+      document.getElementById("btnViewList").classList.toggle("active", state.viewMode === "list");
+      renderCatalog();
+    }
+
+    async function callAppsScript(payload) {
+      if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes("COLLEZ_ICI")) {
+        throw new Error("URL Apps Script non configurée dans index.html.");
+      }
+
+      const resp = await fetch(APPS_SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      return await resp.json();
+    }
+
+    async function loadCatalogWithPassword(pwd, isInitialLogin = false) {
+      const container = document.getElementById("catalogContainer");
+      if (!state.tools.length) {
+        container.innerHTML = `<div class="empty-state">Chargement des outils...</div>`;
+      }
+
+      const data = await callAppsScript({
+        action: "getData",
+        password: pwd
+      });
+
+      if (!data.ok) {
+        if (data.authError) {
+          clearSavedPassword();
+          closeDetail();
+          showAuthScreen(isInitialLogin ? "Mot de passe incorrect." : "Session expirée ou mot de passe modifié.");
+          return false;
+        }
+        throw new Error(data.error || "Erreur serveur Apps Script.");
+      }
+
+      state.password = pwd;
+      if (isInitialLogin) {
+        savePasswordForSixMonths(pwd);
+      }
+
+      state.tools = data.tools || [];
+      state.comments = data.comments || [];
+      hideAuthScreen();
+      renderCatalog();
+
+      if (state.selectedToolId) {
+        renderCommentsForTool(state.selectedToolId);
+      }
+      return true;
+    }
+
+    function getFilteredTools() {
+      const q = state.search.trim().toLowerCase();
+      if (!q) return state.tools;
+      return state.tools.filter((t) =>
+        [t.name, t.description, t.category, t.updates].some((field) =>
+          String(field || "").toLowerCase().includes(q)
+        )
+      );
+    }
+
+    function renderCatalog() {
+      const container = document.getElementById("catalogContainer");
+      const list = getFilteredTools();
+
+      if (!list.length) {
+        container.innerHTML = `<div class="empty-state">Aucun outil trouvé.</div>`;
+        return;
+      }
+
+      if (state.viewMode === "list") {
+        container.innerHTML = `
+          <div class="list-view">
+            ${list.map((tool) => `
+              <button class="list-row" type="button" data-tool-id="${escapeHtml(tool.id)}">
+                ${renderIconBadge(tool.icon, tool.color, "list-icon")}
+                <div class="list-main">
+                  <div class="list-title">${escapeHtml(tool.name)}</div>
+                  <div class="list-sub">${escapeHtml(tool.description || tool.category || "")}</div>
+                </div>
+                <span class="list-chevron">›</span>
+              </button>
+            `).join("")}
+          </div>
+        `;
+      } else {
+        container.innerHTML = `
+          <div class="icons-grid">
+            ${list.map((tool) => `
+              <button class="app-tile" type="button" data-tool-id="${escapeHtml(tool.id)}" title="${escapeHtml(tool.name)}">
+                ${renderIconBadge(tool.icon, tool.color, "tile-icon")}
+                <span class="tile-label">${escapeHtml(tool.name)}</span>
+              </button>
+            `).join("")}
+          </div>
+        `;
+      }
+
+      container.querySelectorAll("[data-tool-id]").forEach((el) => {
+        el.addEventListener("click", () => openDetail(el.getAttribute("data-tool-id")));
+      });
+    }
+
+    function openDetail(toolId) {
+      const tool = state.tools.find((t) => t.id === toolId);
+      if (!tool) return;
+      state.selectedToolId = tool.id;
+
+      const iconWrap = document.getElementById("drawerIcon");
+      iconWrap.style.background = tool.color || "#2563eb";
+      const val = String(tool.icon || "🛠️").trim();
+      iconWrap.innerHTML = /^https?:\/\//i.test(val)
+        ? `<img src="${escapeHtml(val)}" alt="" />`
+        : escapeHtml(val);
+
+      document.getElementById("drawerTitle").textContent = tool.name;
+      document.getElementById("drawerMeta").textContent = tool.category || "Outil Méthodes";
+      document.getElementById("drawerDesc").textContent = tool.description || "Aucune description renseignée.";
+      document.getElementById("drawerUpdates").textContent = tool.updates || "Aucune amélioration récente.";
+
+      const linkEl = document.getElementById("drawerLink");
+      if (tool.url && tool.url !== "#") {
+        linkEl.href = tool.url;
+        linkEl.style.pointerEvents = "auto";
+        linkEl.style.opacity = "1";
+      } else {
+        linkEl.href = "#";
+        linkEl.style.pointerEvents = "none";
+        linkEl.style.opacity = "0.5";
+      }
+
+      renderCommentsForTool(tool.id);
+
+      document.getElementById("backdrop").classList.add("open");
+      document.getElementById("detailDrawer").classList.add("open");
+      document.getElementById("detailDrawer").setAttribute("aria-hidden", "false");
+    }
+
+    function closeDetail() {
+      state.selectedToolId = null;
+      document.getElementById("detailDrawer").classList.remove("open");
+      document.getElementById("detailDrawer").setAttribute("aria-hidden", "true");
+      document.getElementById("backdrop").classList.remove("open");
+    }
+
+    function renderCommentsForTool(toolId) {
+      const listEl = document.getElementById("feedbackList");
+      const items = state.comments.filter((c) => c.toolId === toolId);
+
+      if (!items.length) {
+        listEl.innerHTML = `<div class="hint" style="margin:0 0 8px;">Aucun commentaire pour le moment.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = items.map((c) => `
+        <div class="feedback-item">
+          <div class="feedback-top">
+            <span class="feedback-author">${escapeHtml(c.author)}</span>
+            <span class="feedback-tag">${escapeHtml(c.type || "Commentaire")}</span>
+          </div>
+          <p class="feedback-msg">${escapeHtml(c.message)}</p>
+          ${c.dateLabel ? `<div class="feedback-date">${escapeHtml(c.dateLabel)}</div>` : ""}
+        </div>
+      `).join("");
+    }
+
+    async function handleCommentSubmit(e) {
+      e.preventDefault();
+      if (!state.selectedToolId || !state.password) return;
+
+      const author = document.getElementById("fbAuthor").value.trim();
+      const type = document.getElementById("fbType").value;
+      const message = document.getElementById("fbMessage").value.trim();
+      if (!author || !message) return;
+
+      localStorage.setItem(STORAGE_KEYS.authorName, author);
+
+      const btn = document.getElementById("fbSubmit");
+      btn.disabled = true;
+
+      try {
+        const data = await callAppsScript({
+          action: "addComment",
+          password: state.password,
+          toolId: state.selectedToolId,
+          author,
+          type,
+          message
+        });
+
+        if (!data.ok) {
+          if (data.authError) {
+            clearSavedPassword();
+            closeDetail();
+            showAuthScreen("Session expirée. Veuillez ressaisir le mot de passe.");
+            return;
+          }
+          throw new Error(data.error || "Erreur d'envoi.");
+        }
+
+        state.comments.unshift(data.comment);
+        document.getElementById("fbMessage").value = "";
+        renderCommentsForTool(state.selectedToolId);
+        showToast("Commentaire publié");
+      } catch (err) {
+        showToast("Erreur : " + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      // Restaurer la vue préférée et la dernière signature utilisée
+      document.getElementById("btnViewIcons").classList.toggle("active", state.viewMode === "icons");
+      document.getElementById("btnViewList").classList.toggle("active", state.viewMode === "list");
+
+      const savedAuthor = localStorage.getItem(STORAGE_KEYS.authorName);
+      if (savedAuthor) {
+        document.getElementById("fbAuthor").value = savedAuthor;
+      }
+
+      document.getElementById("btnViewIcons").addEventListener("click", () => setViewMode("icons"));
+      document.getElementById("btnViewList").addEventListener("click", () => setViewMode("list"));
+
+      document.getElementById("searchInput").addEventListener("input", (e) => {
+        state.search = e.target.value;
+        renderCatalog();
+      });
+
+      document.getElementById("btnRefresh").addEventListener("click", async () => {
+        if (!state.password) return;
+        const btn = document.getElementById("btnRefresh");
+        btn.disabled = true;
+        try {
+          const ok = await loadCatalogWithPassword(state.password, false);
+          if (ok) showToast("Actualisé");
+        } catch (err) {
+          showToast("Erreur : " + err.message);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById("btnCloseDrawer").addEventListener("click", closeDetail);
+      document.getElementById("backdrop").addEventListener("click", closeDetail);
+      document.getElementById("feedbackForm").addEventListener("submit", handleCommentSubmit);
+
+      // Formulaire de déverrouillage (mot de passe)
+      document.getElementById("authForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const pwd = document.getElementById("authPassword").value;
+        if (!pwd) return;
+
+        const btn = document.getElementById("authSubmit");
+        btn.disabled = true;
+        btn.textContent = "Vérification...";
+        document.getElementById("authError").textContent = "";
+
+        try {
+          const ok = await loadCatalogWithPassword(pwd, true);
+          if (ok) {
+            document.getElementById("authPassword").value = "";
+          }
+        } catch (err) {
+          document.getElementById("authError").textContent = err.message;
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Déverrouiller";
+        }
+      });
+
+      // Vérifier si une session de moins de 6 mois existe déjà
+      const savedPwd = getSavedPassword();
+      if (savedPwd) {
+        hideAuthScreen();
+        try {
+          await loadCatalogWithPassword(savedPwd, false);
+        } catch (err) {
+          showAuthScreen(err.message);
+        }
+      } else {
+        showAuthScreen();
+      }
+    });
+  </script>
+</body>
+
+</html>

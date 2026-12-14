@@ -319,22 +319,15 @@
       transition: transform 0.14s ease;
     }
 
-    .app-tile-wrap:hover .app-tile {
-      transform: translateY(-2px);
-    }
 
-    .app-tile:active {
-      transform: scale(0.96);
-    }
-
-    /* Bouton info monochrome au survol de la tuile */
+    /* Bouton info monochrome */
     .tile-info-btn {
       position: absolute;
-      top: -3px;
-      right: 6px;
+      top: -4px;
+      right: 4px;
       z-index: 3;
-      width: 22px;
-      height: 22px;
+      width: 24px;
+      height: 24px;
       padding: 0;
       border-radius: 50%;
       border: 1px solid var(--border);
@@ -345,30 +338,38 @@
       justify-content: center;
       cursor: pointer;
       box-shadow: 0 3px 8px rgba(17, 24, 39, 0.14);
-      opacity: 0;
-      transform: scale(0.82);
-      pointer-events: none;
-      transition: opacity 0.15s ease, transform 0.15s ease, background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+      -webkit-tap-highlight-color: transparent;
     }
 
-    .app-tile-wrap:hover .tile-info-btn,
-    .app-tile-wrap:focus-within .tile-info-btn {
-      opacity: 1;
-      transform: scale(1);
-      pointer-events: auto;
+    .app-tile {
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
     }
 
-    .tile-info-btn:hover {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #ffffff;
-    }
-
-    @media (hover: none) {
+    /* UNIQUEMENT sur PC avec souris : apparition au survol */
+    @media (hover: hover) and (pointer: fine) {
       .tile-info-btn {
-        opacity: 0.92;
+        opacity: 0;
+        transform: scale(0.82);
+        pointer-events: none;
+        transition: opacity 0.15s ease, transform 0.15s ease, background 0.15s ease, color 0.15s ease;
+      }
+
+      .app-tile-wrap:hover .app-tile {
+        transform: translateY(-2px);
+      }
+
+      .app-tile-wrap:hover .tile-info-btn,
+      .app-tile-wrap:focus-within .tile-info-btn {
+        opacity: 1;
         transform: scale(1);
         pointer-events: auto;
+      }
+
+      .tile-info-btn:hover {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #ffffff;
       }
     }
 
@@ -1152,8 +1153,16 @@
       return state.comments.reduce((acc, c) => (c.toolId === toolId ? acc + 1 : acc), 0);
     }
 
+    function normalizeToolUrl(url) {
+      const raw = String(url || "").trim();
+      if (!raw || raw === "#") return "";
+      if (/^https?:\/\//i.test(raw)) return raw;
+      // Ajoute automatiquement https:// si oublié dans Notion
+      return "https://" + raw;
+    }
+
     function hasValidToolUrl(tool) {
-      return Boolean(tool && tool.url && tool.url !== "#" && /^https?:\/\//i.test(tool.url));
+      return Boolean(normalizeToolUrl(tool && tool.url));
     }
 
     // Empreinte déterministe pour détecter toute modification Notion
@@ -1540,8 +1549,9 @@
                 <span class="tile-label">${escapeHtml(tool.name)}</span>
               `;
 
-          const tileActionHtml = directUrl
-            ? `<a class="app-tile" href="${escapeHtml(tool.url)}" target="_blank" rel="noopener noreferrer" title="Ouvrir ${escapeHtml(tool.name)}">${tileInner}</a>`
+          const cleanUrl = normalizeToolUrl(tool.url);
+          const tileActionHtml = cleanUrl
+            ? `<a class="app-tile" href="${escapeHtml(cleanUrl)}" target="_blank" rel="noopener noreferrer" title="Ouvrir ${escapeHtml(tool.name)}">${tileInner}</a>`
             : `<button class="app-tile" type="button" data-open-detail="${escapeHtml(tool.id)}" title="${escapeHtml(tool.name)} (aucun lien configuré)">${tileInner}</button>`;
 
           return `
@@ -1592,8 +1602,9 @@
       }
 
       const linkEl = document.getElementById("drawerLink");
-      if (hasValidToolUrl(tool)) {
-        linkEl.href = tool.url;
+      const cleanUrl = normalizeToolUrl(tool.url);
+      if (cleanUrl) {
+        linkEl.href = cleanUrl;
         linkEl.style.pointerEvents = "auto";
         linkEl.style.opacity = "1";
       } else {

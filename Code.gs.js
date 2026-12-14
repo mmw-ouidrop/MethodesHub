@@ -65,65 +65,81 @@ function parseCommentRichText(richTextArr) {
   };
 }
 
-function getPageComments(pageId) {
-  const res = notionFetch('/comments?block_id=' + encodeURIComponent(pageId) + '&page_size=100', 'get');
-  return (res.results || []).map(c => {
-    const parsed = parseCommentRichText(c.rich_text);
-    const createdLabel = c.created_time ? new Date(c.created_time).toLocaleDateString('fr-FR') : '';
-    return {
-      id: c.id,
-      toolId: pageId,
-      type: parsed.type,
-      author: parsed.author,
-      message: parsed.message,
-      dateLabel: parsed.dateLabel || createdLabel
-    };
-  }).reverse();
-}
-
 function getCatalogData() {
+  const token = PROP.getProperty('NOTION_TOKEN');
   const toolsDbId = PROP.getProperty('TOOLS_DB_ID');
-  if (!toolsDbId) {
-    throw new Error("Propriété TOOLS_DB_ID manquante dans Apps Script.");
+  if (!token || !toolsDbId) {
+    throw new Error("Propriétés NOTION_TOKEN ou TOOLS_DB_ID manquantes.");
   }
 
   const toolsRes = notionFetch('/databases/' + toolsDbId + '/query', 'post', {
     sorts: [{ property: 'Nom', direction: 'ascending' }]
   });
 
+  const activePages = (toolsRes.results || []).filter(page =>
+    page.properties.Actif ? page.properties.Actif.checkbox !== false : true
+  );
+
+  const tools = activePages.map(page => {
+    const p = page.properties;
+    const iconObj = page.icon;
+    let icon = getText(p.Icone);
+
+    if (!icon && p.Icone?.files?.length) {
+      const f = p.Icone.files[0];
+      icon = f.external?.url || f.file?.url || '';
+    }
+    if (!icon && iconObj) {
+      icon = iconObj.type === 'emoji' ? iconObj.emoji : (iconObj.external?.url || iconObj.file?.url || '🛠️');
+    }
+
+    return {
+      id: page.id,
+      name: getText(p.Nom) || 'Sans nom',
+      description: getText(p.Description),
+      url: p.URL?.url || '#',
+      icon: icon || '🛠️',
+      color: getText(p.Couleur) || '#2563eb',
+      updates: getText(p['Dernieres ameliorations']) || 'Aucune amélioration récente.',
+      category: p.Categorie?.select?.name || ''
+    };
+  });
+
+  // Récupération parallèle des commentaires de toutes les pages actives
   const comments = [];
-  const tools = (toolsRes.results || [])
-    .filter(page => page.properties.Actif ? page.properties.Actif.checkbox !== false : true)
-    .map(page => {
-      const p = page.properties;
-      const iconObj = page.icon;
-      let icon = getText(p.Icone);
-
-      // Récupère aussi une image déposée dans un champ "Files" si utilisé
-      if (!icon && p.Icone?.files?.length) {
-        const f = p.Icone.files[0];
-        icon = f.external?.url || f.file?.url || '';
+  if (tools.length > 0) {
+    const commentRequests = tools.map(t => ({
+      url: 'https://api.notion.com/v1/comments?block_id=' + encodeURIComponent(t.id) + '&page_size=100',
+      method: 'get',
+      muteHttpExceptions: true,
+      headers: {
+        'Authorization': 'Bearer ' + token,
+        'Notion-Version': '2022-06-28'
       }
-      if (!icon && iconObj) {
-        icon = iconObj.type === 'emoji' ? iconObj.emoji : (iconObj.external?.url || iconObj.file?.url || '🛠️');
+    }));
+
+    const responses = UrlFetchApp.fetchAll(commentRequests);
+    responses.forEach((res, idx) => {
+      if (res.getResponseCode() >= 200 && res.getResponseCode() < 300) {
+        const cData = JSON.parse(res.getContentText() || '{}');
+        const pageId = tools[idx].id;
+        const pageComments = (cData.results || []).map(c => {
+          const parsed = parseCommentRichText(c.rich_text);
+          const createdLabel = c.created_time ? new Date(c.created_time).toLocaleDateString('fr-FR') : '';
+          return {
+            id: c.id,
+            toolId: pageId,
+            type: parsed.type,
+            author: parsed.author,
+            message: parsed.message,
+            dateLabel: parsed.dateLabel || createdLabel
+          };
+        }).reverse();
+
+        for (const item of pageComments) comments.push(item);
       }
-
-      try {
-        const pageComments = getPageComments(page.id);
-        for (const c of pageComments) comments.push(c);
-      } catch (e) {}
-
-      return {
-        id: page.id,
-        name: getText(p.Nom) || 'Sans nom',
-        description: getText(p.Description),
-        url: p.URL?.url || '#',
-        icon: icon || '🛠️',
-        color: getText(p.Couleur) || '#2563eb',
-        updates: getText(p['Dernieres ameliorations']) || 'Aucune amélioration récente.',
-        category: p.Categorie?.select?.name || ''
-      };
     });
+  }
 
   return { tools, comments };
 }
@@ -136,18 +152,15 @@ function doPost(e) {
   try {
     const body = JSON.parse(e.postData.contents || '{}');
 
-    // Vérification systématique du mot de passe
     if (!checkPassword(body.password)) {
       return jsonResponse({ ok: false, authError: true, error: 'Mot de passe incorrect.' });
     }
 
-    // Action 1 : Chargement des outils et commentaires
     if (body.action === 'getData') {
       const data = getCatalogData();
       return jsonResponse({ ok: true, tools: data.tools, comments: data.comments });
     }
 
-    // Action 2 : Publication d'un commentaire Notion sur la page de l'outil
     if (body.action === 'addComment') {
       if (!body.toolId || !body.author || !body.message) {
         return jsonResponse({ ok: false, error: 'Champs requis manquants.' });

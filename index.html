@@ -15,6 +15,7 @@
       --border: #e5e7eb;
       --accent: #2563eb;
       --accent-soft: #eff6ff;
+      --success: #059669;
       --danger: #dc2626;
       --radius-tile: 20px;
       --radius-card: 14px;
@@ -132,6 +133,26 @@
       height: 10px;
       border-radius: 50%;
       background: var(--accent);
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    /* Animation discrète pendant la synchro silencieuse */
+    .brand-dot.syncing {
+      animation: pulseSync 1s infinite ease-in-out;
+    }
+
+    @keyframes pulseSync {
+
+      0%,
+      100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+
+      50% {
+        transform: scale(1.35);
+        opacity: 0.45;
+      }
     }
 
     .search-box {
@@ -618,32 +639,47 @@
       color: var(--muted);
     }
 
-    .toast {
+    /* Popup / Toast de synchronisation et notifications */
+    .sync-popup {
       position: fixed;
-      bottom: 20px;
+      bottom: 22px;
       left: 50%;
-      transform: translateX(-50%) translateY(20px);
+      transform: translateX(-50%) translateY(24px);
       background: #111827;
       color: #ffffff;
-      padding: 9px 14px;
-      border-radius: 10px;
+      padding: 10px 16px;
+      border-radius: 12px;
       font-size: 13px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: var(--shadow-md);
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.18s, transform 0.18s;
+      transition: opacity 0.22s ease, transform 0.22s ease;
       z-index: 120;
+      white-space: nowrap;
     }
 
-    .toast.show {
+    .sync-popup.show {
       opacity: 1;
       transform: translateX(-50%) translateY(0);
+    }
+
+    .sync-popup.synced .popup-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #34d399;
+      flex-shrink: 0;
     }
   </style>
 </head>
 
 <body>
   <!-- Écran de verrouillage (valable 6 mois) -->
-  <div id="authScreen" class="auth-screen">
+  <div id="authScreen" class="auth-screen hidden">
     <div class="auth-card">
       <div class="auth-logo">🛠️</div>
       <h1>MéthodesHub</h1>
@@ -659,8 +695,8 @@
   <!-- Interface principale -->
   <header class="topbar">
     <div class="topbar-inner">
-      <div class="brand">
-        <span class="brand-dot"></span>
+      <div class="brand" title="MéthodesHub">
+        <span id="brandDot" class="brand-dot"></span>
         <span>MéthodesHub</span>
       </div>
 
@@ -674,7 +710,7 @@
         <button id="btnViewList" class="btn" type="button" title="Vue liste">Liste</button>
       </div>
 
-      <button id="btnRefresh" class="btn" type="button" title="Actualiser">↻</button>
+      <button id="btnRefresh" class="btn" type="button" title="Vérifier les mises à jour">↻</button>
     </div>
   </header>
 
@@ -733,7 +769,10 @@
     </div>
   </aside>
 
-  <div id="toast" class="toast"></div>
+  <div id="syncPopup" class="sync-popup" role="status" aria-live="polite">
+    <span class="popup-dot"></span>
+    <span id="syncPopupText"></span>
+  </div>
 
   <script>
     // =========================================================================
@@ -747,18 +786,72 @@
     const STORAGE_KEYS = {
       viewMode: "methodeshub_view_mode_v1",
       authSession: "methodeshub_auth_v1",
-      authorName: "methodeshub_author_v1"
+      authorName: "methodeshub_author_v1",
+      localCache: "methodeshub_data_cache_v1"
     };
 
     const state = {
       tools: [],
       comments: [],
+      cacheHash: "",
+      hasLocalCache: false,
       viewMode: localStorage.getItem(STORAGE_KEYS.viewMode) === "list" ? "list" : "icons",
       search: "",
       selectedToolId: null,
       password: "",
-      loading: false
+      syncing: false
     };
+
+    // Empreinte déterministe pour comparer données locales vs données Cloud
+    function computeDataSignature(tools, comments) {
+      const normTools = (tools || []).map((t) => ({
+        id: t.id || "",
+        name: t.name || "",
+        description: t.description || "",
+        url: t.url || "",
+        icon: t.icon || "",
+        color: t.color || "",
+        updates: t.updates || "",
+        category: t.category || ""
+      }));
+      const normComments = (comments || []).map((c) => ({
+        id: c.id || "",
+        toolId: c.toolId || "",
+        type: c.type || "",
+        author: c.author || "",
+        message: c.message || "",
+        dateLabel: c.dateLabel || ""
+      }));
+      return JSON.stringify({ t: normTools, c: normComments });
+    }
+
+    function loadLocalCache() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(STORAGE_KEYS.localCache) || "null");
+        if (!parsed || !Array.isArray(parsed.tools)) return false;
+        state.tools = parsed.tools;
+        state.comments = Array.isArray(parsed.comments) ? parsed.comments : [];
+        state.cacheHash = computeDataSignature(state.tools, state.comments);
+        state.hasLocalCache = true;
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function saveLocalCache(tools, comments, signature) {
+      try {
+        localStorage.setItem(STORAGE_KEYS.localCache, JSON.stringify({
+          tools,
+          comments,
+          updatedAt: Date.now()
+        }));
+        state.cacheHash = signature || computeDataSignature(tools, comments);
+        state.hasLocalCache = true;
+      } catch {
+        // Ignore quota errors
+      }
+    }
 
     function getSavedPassword() {
       try {
@@ -781,9 +874,14 @@
       }));
     }
 
-    function clearSavedPassword() {
+    function clearSessionAndCache() {
       localStorage.removeItem(STORAGE_KEYS.authSession);
+      localStorage.removeItem(STORAGE_KEYS.localCache);
       state.password = "";
+      state.tools = [];
+      state.comments = [];
+      state.cacheHash = "";
+      state.hasLocalCache = false;
     }
 
     function showAuthScreen(errorMsg = "") {
@@ -797,12 +895,19 @@
       document.getElementById("authScreen").classList.add("hidden");
     }
 
-    function showToast(msg) {
-      const el = document.getElementById("toast");
-      el.textContent = msg;
-      el.classList.add("show");
-      clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => el.classList.remove("show"), 2500);
+    function setSyncIndicator(active) {
+      state.syncing = active;
+      document.getElementById("brandDot").classList.toggle("syncing", active);
+    }
+
+    function showPopup(msg, isSynced = false) {
+      const popup = document.getElementById("syncPopup");
+      const textEl = document.getElementById("syncPopupText");
+      textEl.textContent = msg;
+      popup.classList.toggle("synced", isSynced);
+      popup.classList.add("show");
+      clearTimeout(showPopup._t);
+      showPopup._t = setTimeout(() => popup.classList.remove("show"), 3200);
     }
 
     function escapeHtml(str) {
@@ -844,41 +949,87 @@
       return await resp.json();
     }
 
-    async function loadCatalogWithPassword(pwd, isInitialLogin = false) {
+    /**
+     * Synchronise les données avec le Cloud en arrière-plan.
+     * - Si initialLogin = true : connexion initiale par mot de passe.
+     * - Si silent = true : aucun message si les données sont déjà identiques,
+     *   popup uniquement si le Cloud diffère du cache local.
+     */
+    async function syncWithCloud(pwd, { initialLogin = false, manualRefresh = false } = {}) {
+      if (state.syncing) return false;
+      setSyncIndicator(true);
+
       const container = document.getElementById("catalogContainer");
-      if (!state.tools.length) {
-        container.innerHTML = `<div class="empty-state">Chargement des outils...</div>`;
+      const hadCacheBeforeSync = state.hasLocalCache;
+
+      if (!hadCacheBeforeSync) {
+        container.innerHTML = `<div class="empty-state">Chargement initial des outils...</div>`;
       }
 
-      const data = await callAppsScript({
-        action: "getData",
-        password: pwd
-      });
+      try {
+        const data = await callAppsScript({
+          action: "getData",
+          password: pwd
+        });
 
-      if (!data.ok) {
-        if (data.authError) {
-          clearSavedPassword();
-          closeDetail();
-          showAuthScreen(isInitialLogin ? "Mot de passe incorrect." : "Session expirée ou mot de passe modifié.");
-          return false;
+        if (!data.ok) {
+          if (data.authError) {
+            clearSessionAndCache();
+            closeDetail();
+            showAuthScreen(initialLogin ? "Mot de passe incorrect." : "Session expirée ou mot de passe modifié.");
+            return false;
+          }
+          throw new Error(data.error || "Erreur serveur Apps Script.");
         }
-        throw new Error(data.error || "Erreur serveur Apps Script.");
-      }
 
-      state.password = pwd;
-      if (isInitialLogin) {
-        savePasswordForSixMonths(pwd);
-      }
+        state.password = pwd;
+        if (initialLogin) {
+          savePasswordForSixMonths(pwd);
+        }
+        hideAuthScreen();
 
-      state.tools = data.tools || [];
-      state.comments = data.comments || [];
-      hideAuthScreen();
-      renderCatalog();
+        const cloudTools = data.tools || [];
+        const cloudComments = data.comments || [];
+        const cloudSignature = computeDataSignature(cloudTools, cloudComments);
+        const hasChanged = cloudSignature !== state.cacheHash;
 
-      if (state.selectedToolId) {
-        renderCommentsForTool(state.selectedToolId);
+        if (!hadCacheBeforeSync || hasChanged) {
+          state.tools = cloudTools;
+          state.comments = cloudComments;
+          saveLocalCache(cloudTools, cloudComments, cloudSignature);
+          renderCatalog();
+
+          // Si un outil est actuellement ouvert dans le panneau latéral, rafraîchir ses infos
+          if (state.selectedToolId) {
+            const stillExists = state.tools.find((t) => t.id === state.selectedToolId);
+            if (stillExists) {
+              populateDrawerContent(stillExists);
+            } else {
+              closeDetail();
+            }
+          }
+
+          // Afficher le popup de synchro si on avait déjà un cache local et que le Cloud était différent
+          if (hadCacheBeforeSync && hasChanged) {
+            showPopup("Données synchronisées avec Notion", true);
+          }
+        } else if (manualRefresh) {
+          showPopup("Données déjà à jour");
+        }
+
+        return true;
+      } catch (err) {
+        // En mode silencieux avec cache local, on garde l'interface utilisable hors-ligne / réseau lent
+        if (!hadCacheBeforeSync || manualRefresh || initialLogin) {
+          if (initialLogin) {
+            throw err;
+          }
+          showPopup("Synchronisation impossible : " + err.message);
+        }
+        return false;
+      } finally {
+        setSyncIndicator(false);
       }
-      return true;
     }
 
     function getFilteredTools() {
@@ -933,11 +1084,7 @@
       });
     }
 
-    function openDetail(toolId) {
-      const tool = state.tools.find((t) => t.id === toolId);
-      if (!tool) return;
-      state.selectedToolId = tool.id;
-
+    function populateDrawerContent(tool) {
       const iconWrap = document.getElementById("drawerIcon");
       iconWrap.style.background = tool.color || "#2563eb";
       const val = String(tool.icon || "🛠️").trim();
@@ -962,6 +1109,14 @@
       }
 
       renderCommentsForTool(tool.id);
+    }
+
+    function openDetail(toolId) {
+      const tool = state.tools.find((t) => t.id === toolId);
+      if (!tool) return;
+      state.selectedToolId = tool.id;
+
+      populateDrawerContent(tool);
 
       document.getElementById("backdrop").classList.add("open");
       document.getElementById("detailDrawer").classList.add("open");
@@ -1022,7 +1177,7 @@
 
         if (!data.ok) {
           if (data.authError) {
-            clearSavedPassword();
+            clearSessionAndCache();
             closeDetail();
             showAuthScreen("Session expirée. Veuillez ressaisir le mot de passe.");
             return;
@@ -1030,19 +1185,21 @@
           throw new Error(data.error || "Erreur d'envoi.");
         }
 
+        // Mise à jour immédiate de l'état et du cache local pour éviter un faux positif au prochain refresh
         state.comments.unshift(data.comment);
+        saveLocalCache(state.tools, state.comments);
+
         document.getElementById("fbMessage").value = "";
         renderCommentsForTool(state.selectedToolId);
-        showToast("Commentaire publié");
+        showPopup("Commentaire publié", true);
       } catch (err) {
-        showToast("Erreur : " + err.message);
+        showPopup("Erreur : " + err.message);
       } finally {
         btn.disabled = false;
       }
     }
 
-    document.addEventListener("DOMContentLoaded", async () => {
-      // Restaurer la vue préférée et la dernière signature utilisée
+    document.addEventListener("DOMContentLoaded", () => {
       document.getElementById("btnViewIcons").classList.toggle("active", state.viewMode === "icons");
       document.getElementById("btnViewList").classList.toggle("active", state.viewMode === "list");
 
@@ -1059,18 +1216,9 @@
         renderCatalog();
       });
 
-      document.getElementById("btnRefresh").addEventListener("click", async () => {
+      document.getElementById("btnRefresh").addEventListener("click", () => {
         if (!state.password) return;
-        const btn = document.getElementById("btnRefresh");
-        btn.disabled = true;
-        try {
-          const ok = await loadCatalogWithPassword(state.password, false);
-          if (ok) showToast("Actualisé");
-        } catch (err) {
-          showToast("Erreur : " + err.message);
-        } finally {
-          btn.disabled = false;
-        }
+        syncWithCloud(state.password, { manualRefresh: true });
       });
 
       document.getElementById("btnCloseDrawer").addEventListener("click", closeDetail);
@@ -1089,7 +1237,7 @@
         document.getElementById("authError").textContent = "";
 
         try {
-          const ok = await loadCatalogWithPassword(pwd, true);
+          const ok = await syncWithCloud(pwd, { initialLogin: true });
           if (ok) {
             document.getElementById("authPassword").value = "";
           }
@@ -1101,15 +1249,18 @@
         }
       });
 
-      // Vérifier si une session de moins de 6 mois existe déjà
+      // Démarrage ultra-rapide : lecture immédiate du cache local puis synchro silencieuse
       const savedPwd = getSavedPassword();
       if (savedPwd) {
+        state.password = savedPwd;
         hideAuthScreen();
-        try {
-          await loadCatalogWithPassword(savedPwd, false);
-        } catch (err) {
-          showAuthScreen(err.message);
+
+        if (loadLocalCache()) {
+          renderCatalog();
         }
+
+        // Lancement non bloquant de la vérification Cloud en arrière-plan
+        syncWithCloud(savedPwd, { initialLogin: false, manualRefresh: false });
       } else {
         showAuthScreen();
       }

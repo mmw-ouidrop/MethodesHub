@@ -39,10 +39,77 @@ function notionFetch(endpoint, method, payload) {
   return data;
 }
 
-function getText(prop) {
+function escapeHtmlServer(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function getPlainText(prop) {
   if (!prop) return '';
   if (prop.title) return prop.title.map(t => t.plain_text).join('');
   if (prop.rich_text) return prop.rich_text.map(t => t.plain_text).join('');
+  return '';
+}
+
+// Convertit un champ rich_text Notion en HTML sécurisé avec styles (gras, italique, couleurs, liens...)
+function getFormattedHtml(prop) {
+  const arr = prop?.rich_text || prop?.title || [];
+  if (!arr.length) return '';
+
+  return arr.map(segment => {
+    let html = escapeHtmlServer(segment.plain_text || '').replace(/\n/g, '<br>');
+    if (!html) return '';
+
+    const ann = segment.annotations || {};
+    if (ann.code) html = '<code class="nt-code">' + html + '</code>';
+    if (ann.bold) html = '<strong>' + html + '</strong>';
+    if (ann.italic) html = '<em>' + html + '</em>';
+    if (ann.underline) html = '<u>' + html + '</u>';
+    if (ann.strikethrough) html = '<s>' + html + '</s>';
+
+    if (ann.color && ann.color !== 'default') {
+      const safeColor = String(ann.color).replace(/[^a-z_]/gi, '');
+      html = '<span class="nt-' + safeColor + '">' + html + '</span>';
+    }
+
+    const href = segment.href || segment.text?.link?.url;
+    if (href && /^https?:\/\//i.test(href)) {
+      html = '<a href="' + escapeHtmlServer(href) + '" target="_blank" rel="noopener noreferrer">' + html + '</a>';
+    }
+
+    return html;
+  }).join('');
+}
+
+function extractCategories(prop) {
+  if (!prop) return [];
+  if (Array.isArray(prop.multi_select)) {
+    return prop.multi_select.map(o => o.name).filter(Boolean);
+  }
+  if (prop.select?.name) {
+    return [prop.select.name];
+  }
+  return [];
+}
+
+function extractIcon(prop, pageIcon) {
+  if (prop) {
+    if (prop.url) return prop.url.trim();
+    const txt = getPlainText(prop).trim();
+    if (txt) return txt;
+    if (prop.files?.length) {
+      const f = prop.files[0];
+      const fileUrl = f.external?.url || f.file?.url || '';
+      if (fileUrl) return fileUrl.trim();
+    }
+  }
+  if (pageIcon) {
+    if (pageIcon.type === 'emoji') return pageIcon.emoji;
+    return pageIcon.external?.url || pageIcon.file?.url || '';
+  }
   return '';
 }
 
@@ -82,26 +149,19 @@ function getCatalogData() {
 
   const tools = activePages.map(page => {
     const p = page.properties;
-    const iconObj = page.icon;
-    let icon = getText(p.Icone);
-
-    if (!icon && p.Icone?.files?.length) {
-      const f = p.Icone.files[0];
-      icon = f.external?.url || f.file?.url || '';
-    }
-    if (!icon && iconObj) {
-      icon = iconObj.type === 'emoji' ? iconObj.emoji : (iconObj.external?.url || iconObj.file?.url || '🛠️');
-    }
+    const toolUrl = p.URL?.url || '#';
+    const rawIcon = extractIcon(p.Icone, page.icon);
 
     return {
       id: page.id,
-      name: getText(p.Nom) || 'Sans nom',
-      description: getText(p.Description),
-      url: p.URL?.url || '#',
-      icon: icon || '🛠️',
-      color: getText(p.Couleur) || '#2563eb',
-      updates: getText(p['Dernieres ameliorations']) || 'Aucune amélioration récente.',
-      category: p.Categorie?.select?.name || ''
+      name: getPlainText(p.Nom) || 'Sans nom',
+      description: getPlainText(p.Description),
+      descriptionHtml: getFormattedHtml(p.Description),
+      url: toolUrl,
+      icon: rawIcon,
+      updates: getPlainText(p['Dernieres ameliorations']),
+      updatesHtml: getFormattedHtml(p['Dernieres ameliorations']),
+      categories: extractCategories(p.Categorie)
     };
   });
 

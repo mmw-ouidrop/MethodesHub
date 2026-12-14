@@ -20,6 +20,7 @@
       --radius-tile: 20px;
       --radius-card: 14px;
       --shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.05);
+      --shadow-tile: 0 6px 16px rgba(17, 24, 39, 0.07);
       --shadow-md: 0 12px 32px rgba(17, 24, 39, 0.1);
       --shadow-drawer: -12px 0 36px rgba(17, 24, 39, 0.14);
     }
@@ -136,7 +137,6 @@
       transition: transform 0.2s ease, opacity 0.2s ease;
     }
 
-    /* Animation discrète pendant la synchro silencieuse */
     .brand-dot.syncing {
       animation: pulseSync 1s infinite ease-in-out;
     }
@@ -301,32 +301,47 @@
       transform: scale(0.96);
     }
 
+    /* Tuile neutre optimisée pour favicons PNG / SVG */
     .tile-icon {
       width: 62px;
       height: 62px;
       border-radius: var(--radius-tile);
+      background: var(--surface);
+      border: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 28px;
-      color: #ffffff;
-      box-shadow: 0 6px 16px rgba(17, 24, 39, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      color: var(--text);
+      box-shadow: var(--shadow-tile);
       overflow: hidden;
       flex-shrink: 0;
+      padding: 12px;
     }
 
     @media (min-width: 640px) {
       .tile-icon {
         width: 68px;
         height: 68px;
-        font-size: 31px;
+        font-size: 30px;
+        padding: 13px;
       }
     }
 
-    .tile-icon img {
+    .tile-icon img,
+    .list-icon img,
+    .drawer-icon img {
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
+      display: block;
+    }
+
+    .icon-fallback-letter {
+      font-weight: 700;
+      font-size: 22px;
+      color: var(--accent);
+      user-select: none;
     }
 
     .tile-label {
@@ -341,7 +356,7 @@
       word-break: break-word;
     }
 
-    /* Vue Liste simplifiée */
+    /* Vue Liste enrichie (description + catégories + compteur commentaires) */
     .list-view {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -353,9 +368,9 @@
     .list-row {
       width: 100%;
       display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 12px 14px;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 14px 16px;
       border: none;
       border-bottom: 1px solid var(--border);
       background: var(--surface);
@@ -363,6 +378,7 @@
       text-align: left;
       color: var(--text);
       transition: background 0.12s;
+      font-family: inherit;
     }
 
     .list-row:last-child {
@@ -374,22 +390,24 @@
     }
 
     .list-icon {
-      width: 40px;
-      height: 40px;
-      border-radius: 11px;
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 19px;
-      color: #ffffff;
+      color: var(--text);
       flex-shrink: 0;
       overflow: hidden;
+      padding: 8px;
+      margin-top: 1px;
     }
 
-    .list-icon img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
+    .list-icon .icon-fallback-letter {
+      font-size: 17px;
     }
 
     .list-main {
@@ -397,26 +415,89 @@
       min-width: 0;
     }
 
+    .list-header-line {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px 8px;
+    }
+
     .list-title {
       font-size: 14px;
       font-weight: 600;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      color: var(--text);
     }
 
-    .list-sub {
-      font-size: 12px;
+    .list-cat-pill {
+      font-size: 11px;
+      font-weight: 500;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--surface-subtle);
       color: var(--muted);
-      white-space: nowrap;
+      border: 1px solid var(--border);
+    }
+
+    .list-desc {
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--muted);
+      margin-top: 4px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
       overflow: hidden;
-      text-overflow: ellipsis;
-      margin-top: 2px;
+      word-break: break-word;
+    }
+
+    .list-desc a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .list-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+      align-self: center;
+    }
+
+    .comment-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .comment-badge.has-comments {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: #dbeafe;
     }
 
     .list-chevron {
       color: var(--muted);
-      font-size: 16px;
+      font-size: 17px;
+      line-height: 1;
+    }
+
+    @media (max-width: 520px) {
+      .list-row {
+        padding: 12px;
+        gap: 11px;
+      }
+
+      .comment-badge-text {
+        display: none;
+      }
     }
 
     .empty-state {
@@ -468,6 +549,21 @@
       gap: 12px;
     }
 
+    .drawer-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 13px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 21px;
+      padding: 8px;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
     .drawer-title-wrap {
       flex: 1;
       min-width: 0;
@@ -479,10 +575,25 @@
       font-weight: 700;
     }
 
-    .drawer-meta {
-      font-size: 12px;
+    .category-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 5px;
+    }
+
+    .category-tags:empty {
+      display: none;
+    }
+
+    .category-tag {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--surface-subtle);
       color: var(--muted);
-      margin-top: 2px;
+      border: 1px solid var(--border);
     }
 
     .icon-btn {
@@ -497,6 +608,7 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      flex-shrink: 0;
     }
 
     .icon-btn:hover {
@@ -521,12 +633,18 @@
       margin-bottom: 8px;
     }
 
-    .desc-text {
+    /* Styles de formatage riche Notion */
+    .rich-content {
       margin: 0;
       font-size: 14px;
-      line-height: 1.55;
+      line-height: 1.6;
       color: var(--text);
-      white-space: pre-line;
+      word-break: break-word;
+    }
+
+    .rich-content a {
+      color: var(--accent);
+      text-decoration: underline;
     }
 
     .updates-box {
@@ -535,8 +653,108 @@
       border-radius: 12px;
       padding: 12px 14px;
       font-size: 13px;
-      line-height: 1.5;
-      white-space: pre-line;
+      line-height: 1.55;
+    }
+
+    .nt-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.9em;
+      background: rgba(135, 131, 120, 0.15);
+      color: #eb5757;
+      padding: 2px 5px;
+      border-radius: 4px;
+    }
+
+    /* Couleurs de texte Notion */
+    .nt-gray {
+      color: #787774;
+    }
+
+    .nt-brown {
+      color: #9f6b53;
+    }
+
+    .nt-orange {
+      color: #d9730d;
+    }
+
+    .nt-yellow {
+      color: #cb912f;
+    }
+
+    .nt-green {
+      color: #448361;
+    }
+
+    .nt-blue {
+      color: #337ea9;
+    }
+
+    .nt-purple {
+      color: #9065b0;
+    }
+
+    .nt-pink {
+      color: #c14c8a;
+    }
+
+    .nt-red {
+      color: #d44c47;
+    }
+
+    /* Surlignages Notion */
+    .nt-gray_background {
+      background: #f1f1ef;
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+
+    .nt-brown_background {
+      background: #f4eeee;
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+
+    .nt-orange_background {
+      background: #fbecdd;
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+
+    .nt-yellow_background {
+      background: #fbf3db;
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+
+    .nt-green_background {
+      background: #edf3ec;
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+
+    .nt-blue_background {
+      background: #e7f3f8;
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+
+    .nt-purple_background {
+      background: #f6f3f9;
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+
+    .nt-pink_background {
+      background: #faf1f5;
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+
+    .nt-red_background {
+      background: #fdebec;
+      padding: 1px 4px;
+      border-radius: 4px;
     }
 
     .feedback-list {
@@ -639,7 +857,7 @@
       color: var(--muted);
     }
 
-    /* Popup / Toast de synchronisation et notifications */
+    /* Popup de synchronisation */
     .sync-popup {
       position: fixed;
       bottom: 22px;
@@ -723,10 +941,10 @@
   <!-- Panneau latéral de détail -->
   <aside id="detailDrawer" class="drawer" aria-hidden="true">
     <div class="drawer-header">
-      <div id="drawerIcon" class="tile-icon" style="width:46px;height:46px;border-radius:13px;font-size:22px;"></div>
+      <div id="drawerIcon" class="drawer-icon"></div>
       <div class="drawer-title-wrap">
         <h2 id="drawerTitle" class="drawer-title"></h2>
-        <div id="drawerMeta" class="drawer-meta"></div>
+        <div id="drawerCategories" class="category-tags"></div>
       </div>
       <button id="btnCloseDrawer" class="icon-btn" type="button" aria-label="Fermer">✕</button>
     </div>
@@ -741,12 +959,12 @@
 
       <div>
         <div class="section-label">Description</div>
-        <p id="drawerDesc" class="desc-text"></p>
+        <div id="drawerDesc" class="rich-content"></div>
       </div>
 
       <div>
         <div class="section-label">Dernières améliorations</div>
-        <div id="drawerUpdates" class="updates-box"></div>
+        <div id="drawerUpdates" class="rich-content updates-box"></div>
       </div>
 
       <div>
@@ -787,7 +1005,7 @@
       viewMode: "methodeshub_view_mode_v1",
       authSession: "methodeshub_auth_v1",
       authorName: "methodeshub_author_v1",
-      localCache: "methodeshub_data_cache_v1"
+      localCache: "methodeshub_data_cache_v2"
     };
 
     const state = {
@@ -802,17 +1020,26 @@
       syncing: false
     };
 
-    // Empreinte déterministe pour comparer données locales vs données Cloud
+    function normalizeCategories(tool) {
+      if (Array.isArray(tool.categories)) return tool.categories.filter(Boolean);
+      if (tool.category) return [tool.category];
+      return [];
+    }
+
+    function countToolComments(toolId) {
+      return state.comments.reduce((acc, c) => (c.toolId === toolId ? acc + 1 : acc), 0);
+    }
+
+    // Empreinte déterministe pour détecter toute modification Notion
     function computeDataSignature(tools, comments) {
       const normTools = (tools || []).map((t) => ({
         id: t.id || "",
         name: t.name || "",
-        description: t.description || "",
+        descriptionHtml: t.descriptionHtml || t.description || "",
         url: t.url || "",
         icon: t.icon || "",
-        color: t.color || "",
-        updates: t.updates || "",
-        category: t.category || ""
+        updatesHtml: t.updatesHtml || t.updates || "",
+        categories: normalizeCategories(t)
       }));
       const normComments = (comments || []).map((c) => ({
         id: c.id || "",
@@ -918,14 +1145,109 @@
         .replace(/"/g, "&quot;");
     }
 
-    function renderIconBadge(iconVal, colorVal, className = "tile-icon") {
-      const bg = escapeHtml(colorVal || "#2563eb");
-      const val = String(iconVal || "🛠️").trim();
-      const isUrl = /^https?:\/\//i.test(val);
-      const inner = isUrl
-        ? `<img src="${escapeHtml(val)}" alt="" loading="lazy" />`
-        : escapeHtml(val);
-      return `<div class="${className}" style="background:${bg};">${inner}</div>`;
+    // Nettoyeur HTML liste blanche pour afficher en toute sécurité le formatage Notion
+    function sanitizeRichHtml(dirtyHtml, { stripLinks = false } = {}) {
+      if (!dirtyHtml) return "";
+      const tpl = document.createElement("template");
+      tpl.innerHTML = dirtyHtml;
+
+      const allowedTags = new Set(["STRONG", "EM", "U", "S", "CODE", "SPAN", "BR"]);
+      if (!stripLinks) allowedTags.add("A");
+
+      function cleanNode(node) {
+        for (const child of Array.from(node.childNodes)) {
+          if (child.nodeType === Node.ELEMENT_NODE) {
+            if (!allowedTags.has(child.tagName)) {
+              const text = document.createTextNode(child.textContent || "");
+              node.replaceChild(text, child);
+              continue;
+            }
+            for (const attr of Array.from(child.attributes)) {
+              const name = attr.name.toLowerCase();
+              if ((child.tagName === "SPAN" || child.tagName === "CODE") && name === "class" && /^nt-[a-z_]+$/i.test(attr.value)) {
+                continue;
+              }
+              if (child.tagName === "A" && name === "href" && /^https?:\/\//i.test(attr.value)) {
+                child.setAttribute("target", "_blank");
+                child.setAttribute("rel", "noopener noreferrer");
+                continue;
+              }
+              if (child.tagName === "A" && (name === "target" || name === "rel")) {
+                continue;
+              }
+              child.removeAttribute(attr.name);
+            }
+            cleanNode(child);
+          }
+        }
+      }
+
+      cleanNode(tpl.content);
+      return tpl.innerHTML;
+    }
+
+    // Résout une URL d'icône (.svg / .png / data:image, ou extraction auto du favicon si URL de site)
+    function resolveIconSource(iconVal, toolUrl) {
+      const raw = String(iconVal || "").trim();
+
+      if (/^data:image\//i.test(raw)) {
+        return { type: "image", src: raw };
+      }
+
+      if (/^https?:\/\//i.test(raw)) {
+        if (/\.(svg|png|ico|webp|jpg|jpeg|gif)(\?.*)?$/i.test(raw) || /amazonaws\.com|notion\.so|favicon/i.test(raw)) {
+          return { type: "image", src: raw };
+        }
+        try {
+          const u = new URL(raw);
+          return {
+            type: "image",
+            src: `https://www.google.com/s2/favicons?sz=128&domain_url=${encodeURIComponent(u.origin)}`
+          };
+        } catch {
+          return { type: "image", src: raw };
+        }
+      }
+
+      if (raw) {
+        return { type: "text", value: raw };
+      }
+
+      if (toolUrl && /^https?:\/\//i.test(toolUrl)) {
+        try {
+          const u = new URL(toolUrl);
+          return {
+            type: "image",
+            src: `https://www.google.com/s2/favicons?sz=128&domain_url=${encodeURIComponent(u.origin)}`
+          };
+        } catch {
+          // Ignore
+        }
+      }
+
+      return { type: "fallback" };
+    }
+
+    function getInitialLetter(name) {
+      const trimmed = String(name || "").trim();
+      return trimmed ? trimmed.charAt(0).toUpperCase() : "•";
+    }
+
+    function renderIconInnerHtml(tool) {
+      const resolved = resolveIconSource(tool.icon, tool.url);
+      const fallbackLetter = escapeHtml(getInitialLetter(tool.name));
+
+      if (resolved.type === "image") {
+        return `<img src="${escapeHtml(resolved.src)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=&quot;icon-fallback-letter&quot;>${fallbackLetter}</span>'" />`;
+      }
+      if (resolved.type === "text") {
+        return escapeHtml(resolved.value);
+      }
+      return `<span class="icon-fallback-letter">${fallbackLetter}</span>`;
+    }
+
+    function renderIconBadge(tool, className = "tile-icon") {
+      return `<div class="${className}">${renderIconInnerHtml(tool)}</div>`;
     }
 
     function setViewMode(mode) {
@@ -949,12 +1271,6 @@
       return await resp.json();
     }
 
-    /**
-     * Synchronise les données avec le Cloud en arrière-plan.
-     * - Si initialLogin = true : connexion initiale par mot de passe.
-     * - Si silent = true : aucun message si les données sont déjà identiques,
-     *   popup uniquement si le Cloud diffère du cache local.
-     */
     async function syncWithCloud(pwd, { initialLogin = false, manualRefresh = false } = {}) {
       if (state.syncing) return false;
       setSyncIndicator(true);
@@ -999,7 +1315,6 @@
           saveLocalCache(cloudTools, cloudComments, cloudSignature);
           renderCatalog();
 
-          // Si un outil est actuellement ouvert dans le panneau latéral, rafraîchir ses infos
           if (state.selectedToolId) {
             const stillExists = state.tools.find((t) => t.id === state.selectedToolId);
             if (stillExists) {
@@ -1009,7 +1324,6 @@
             }
           }
 
-          // Afficher le popup de synchro si on avait déjà un cache local et que le Cloud était différent
           if (hadCacheBeforeSync && hasChanged) {
             showPopup("Données synchronisées avec Notion", true);
           }
@@ -1019,7 +1333,6 @@
 
         return true;
       } catch (err) {
-        // En mode silencieux avec cache local, on garde l'interface utilisable hors-ligne / réseau lent
         if (!hadCacheBeforeSync || manualRefresh || initialLogin) {
           if (initialLogin) {
             throw err;
@@ -1035,11 +1348,12 @@
     function getFilteredTools() {
       const q = state.search.trim().toLowerCase();
       if (!q) return state.tools;
-      return state.tools.filter((t) =>
-        [t.name, t.description, t.category, t.updates].some((field) =>
+      return state.tools.filter((t) => {
+        const cats = normalizeCategories(t).join(" ");
+        return [t.name, t.description, cats, t.updates].some((field) =>
           String(field || "").toLowerCase().includes(q)
-        )
-      );
+        );
+      });
     }
 
     function renderCatalog() {
@@ -1054,16 +1368,34 @@
       if (state.viewMode === "list") {
         container.innerHTML = `
           <div class="list-view">
-            ${list.map((tool) => `
-              <button class="list-row" type="button" data-tool-id="${escapeHtml(tool.id)}">
-                ${renderIconBadge(tool.icon, tool.color, "list-icon")}
-                <div class="list-main">
-                  <div class="list-title">${escapeHtml(tool.name)}</div>
-                  <div class="list-sub">${escapeHtml(tool.description || tool.category || "")}</div>
-                </div>
-                <span class="list-chevron">›</span>
-              </button>
-            `).join("")}
+            ${list.map((tool) => {
+          const cats = normalizeCategories(tool);
+          const commentCount = countToolComments(tool.id);
+          const descHtml = tool.descriptionHtml
+            ? sanitizeRichHtml(tool.descriptionHtml, { stripLinks: true })
+            : escapeHtml(tool.description || "");
+          const countLabel = commentCount > 1 ? "commentaires" : "commentaire";
+
+          return `
+                <button class="list-row" type="button" data-tool-id="${escapeHtml(tool.id)}">
+                  ${renderIconBadge(tool, "list-icon")}
+                  <div class="list-main">
+                    <div class="list-header-line">
+                      <span class="list-title">${escapeHtml(tool.name)}</span>
+                      ${cats.map((c) => `<span class="list-cat-pill">${escapeHtml(c)}</span>`).join("")}
+                    </div>
+                    ${descHtml ? `<div class="list-desc">${descHtml}</div>` : ""}
+                  </div>
+                  <div class="list-right">
+                    <span class="comment-badge ${commentCount > 0 ? "has-comments" : ""}" title="${commentCount} ${countLabel}">
+                      <span>💬</span>
+                      <span>${commentCount}</span>
+                    </span>
+                    <span class="list-chevron">›</span>
+                  </div>
+                </button>
+              `;
+        }).join("")}
           </div>
         `;
       } else {
@@ -1071,7 +1403,7 @@
           <div class="icons-grid">
             ${list.map((tool) => `
               <button class="app-tile" type="button" data-tool-id="${escapeHtml(tool.id)}" title="${escapeHtml(tool.name)}">
-                ${renderIconBadge(tool.icon, tool.color, "tile-icon")}
+                ${renderIconBadge(tool, "tile-icon")}
                 <span class="tile-label">${escapeHtml(tool.name)}</span>
               </button>
             `).join("")}
@@ -1085,17 +1417,26 @@
     }
 
     function populateDrawerContent(tool) {
-      const iconWrap = document.getElementById("drawerIcon");
-      iconWrap.style.background = tool.color || "#2563eb";
-      const val = String(tool.icon || "🛠️").trim();
-      iconWrap.innerHTML = /^https?:\/\//i.test(val)
-        ? `<img src="${escapeHtml(val)}" alt="" />`
-        : escapeHtml(val);
-
+      document.getElementById("drawerIcon").innerHTML = renderIconInnerHtml(tool);
       document.getElementById("drawerTitle").textContent = tool.name;
-      document.getElementById("drawerMeta").textContent = tool.category || "Outil Méthodes";
-      document.getElementById("drawerDesc").textContent = tool.description || "Aucune description renseignée.";
-      document.getElementById("drawerUpdates").textContent = tool.updates || "Aucune amélioration récente.";
+
+      const cats = normalizeCategories(tool);
+      const catsEl = document.getElementById("drawerCategories");
+      catsEl.innerHTML = cats.map((c) => `<span class="category-tag">${escapeHtml(c)}</span>`).join("");
+
+      const descEl = document.getElementById("drawerDesc");
+      if (tool.descriptionHtml) {
+        descEl.innerHTML = sanitizeRichHtml(tool.descriptionHtml);
+      } else {
+        descEl.textContent = tool.description || "Aucune description renseignée.";
+      }
+
+      const updatesEl = document.getElementById("drawerUpdates");
+      if (tool.updatesHtml) {
+        updatesEl.innerHTML = sanitizeRichHtml(tool.updatesHtml);
+      } else {
+        updatesEl.textContent = tool.updates || "Aucune amélioration récente.";
+      }
 
       const linkEl = document.getElementById("drawerLink");
       if (tool.url && tool.url !== "#") {
@@ -1185,12 +1526,15 @@
           throw new Error(data.error || "Erreur d'envoi.");
         }
 
-        // Mise à jour immédiate de l'état et du cache local pour éviter un faux positif au prochain refresh
         state.comments.unshift(data.comment);
         saveLocalCache(state.tools, state.comments);
 
         document.getElementById("fbMessage").value = "";
         renderCommentsForTool(state.selectedToolId);
+        // Rafraîchit aussi le compteur de commentaires en arrière-plan si la vue Liste est active
+        if (state.viewMode === "list") {
+          renderCatalog();
+        }
         showPopup("Commentaire publié", true);
       } catch (err) {
         showPopup("Erreur : " + err.message);
@@ -1225,7 +1569,6 @@
       document.getElementById("backdrop").addEventListener("click", closeDetail);
       document.getElementById("feedbackForm").addEventListener("submit", handleCommentSubmit);
 
-      // Formulaire de déverrouillage (mot de passe)
       document.getElementById("authForm").addEventListener("submit", async (e) => {
         e.preventDefault();
         const pwd = document.getElementById("authPassword").value;
@@ -1249,7 +1592,7 @@
         }
       });
 
-      // Démarrage ultra-rapide : lecture immédiate du cache local puis synchro silencieuse
+      // Lecture instantanée du cache local puis vérification Cloud silencieuse
       const savedPwd = getSavedPassword();
       if (savedPwd) {
         state.password = savedPwd;
@@ -1259,7 +1602,6 @@
           renderCatalog();
         }
 
-        // Lancement non bloquant de la vérification Cloud en arrière-plan
         syncWithCloud(savedPwd, { initialLogin: false, manualRefresh: false });
       } else {
         showAuthScreen();
